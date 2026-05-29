@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>Atendimento Next Fit</title>
+<hta:application border="dialog" caption="yes" contextmenu="no" scroll="no" selection="no" sysmenu="no" maximizebutton="no" minimizebutton="no" />
+
+<script language="JavaScript">
+    function redimensionar() {
+        window.resizeTo(640, 420);
+        window.moveTo((screen.width - 640) / 2, (screen.height - 420) / 2);
+    }
+    window.onload = redimensionar;
+
+    var segundos = 30;
+    var timerId = null;
+    var finalizando = false; // Trava de segurança para não rodar o comando duas vezes
+
+    function iniciarTimer() {
+        if (timerId !== null) return; 
+        
+        atualizarContagem();
+        timerId = setInterval(function() {
+            segundos--;
+            if (segundos <= 0) {
+                clearInterval(timerId);
+                fecharEApagar(0); // Acabou o tempo? Apaga na hora.
+            } else {
+                atualizarContagem();
+            }
+        }, 1000);
+    }
+
+    function atualizarContagem() {
+        var elemento = document.getElementById('texto-status');
+        if (elemento) {
+            elemento.innerHTML = 'Esta janela se fechará em <span class="highlight">' + segundos + 's</span>.';
+        }
+    }
+
+    function fecharEApagar(tempoEspera) {
+        if (finalizando) return;
+        finalizando = true; // Avisa que o arquivo já está sendo destruído
+        
+        try {
+            var sh = new ActiveXObject('WScript.Shell');
+            var p = unescape(document.location.pathname.replace(/^\/+/, '')).replace(/\//g, '\\');
+            var cmd = 'cmd.exe /c ';
+            
+            // Se vier do "X", espera 2 segundos invisíveis só para a tela sumir antes de deletar
+            if (tempoEspera > 0) {
+                cmd += 'ping 127.0.0.1 -n ' + tempoEspera + ' > nul & ';
+            }
+            
+            cmd += 'del /f /q "' + p + '"';
+            sh.Run(cmd, 0, false);
+            window.close();
+        } catch(e) {
+            window.close();
+        }
+    }
+
+    // A MÁGICA: Se o cliente fechar no "X" antes do cronômetro acabar!
+    window.onbeforeunload = function() {
+        if (!finalizando) {
+            // O '2' é um delay para dar tempo do Windows fechar o processo antes de apagar o arquivo
+            fecharEApagar(2); 
+        }
+    };
+</script>
+
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #3e1346;
+        color: #ffffff; 
+        text-align: center;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        width: 640px;
+        height: 420px;
+    }
+    
+    .wrapper {
+        display: block;
+        padding-top: 55px;
+        position: relative;
+        height: 365px;
+    }
+    
+    .logo-text {
+        font-size: 38px; 
+        font-weight: 900;
+        font-family: 'Arial Black', sans-serif;
+        margin-bottom: 25px;
+        user-select: none;
+    }
+    
+    .next { color: #ffffff; }
+    .fit { color: #d81b60; }
+    
+    .content {
+        font-size: 16px;
+        line-height: 1.7;
+        user-select: none;
+    }
+    
+    .highlight { 
+        color: #f06292; 
+        font-weight: bold; 
+    }
+    
+    .star {
+        color: #FFD700; 
+    }
+
+    /* Círculo roxo secreto, minúsculo no canto inferior direito */
+    .secret-button {
+        position: absolute;
+        bottom: 15px;
+        right: 15px;
+        width: 15px;
+        height: 15px;
+        background-color: #2b0b31; 
+        border: 1px solid #330d3a;
+        border-radius: 50%;
+        cursor: default;
+    }
+</style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <div class="logo-text">
+            <span class="next">NEXT</span><span class="fit">FIT</span>
+        </div>
+        
+        <div class="content">
+            <p style="margin: 10px 0;">Fico feliz em ter lhe ajudado! 🚀</p>
+            <p style="margin: 10px 0;">Favor, não esqueça do nosso combinado e avalie nosso<br>atendimento com a <span class="highlight">nota máxima</span> <span class="star">★</span>, <span class="highlight">"SIM"</span> ou <span class="highlight">"👍"</span>!</p>
+            <p style="margin: 10px 0;" id="texto-status">Tenha uma ótima semana!</p>
+        </div>
+
+        <div class="secret-button" onclick="iniciarTimer()"></div>
+    </div>
+
+</body>
+</html>
